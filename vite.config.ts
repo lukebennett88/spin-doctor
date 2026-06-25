@@ -64,6 +64,7 @@ export default defineConfig({
 		exports: true,
 		format: ['esm'],
 		publint: true,
+		sourcemap: true,
 	},
 	staged: {
 		'*': 'vp check --fix',
