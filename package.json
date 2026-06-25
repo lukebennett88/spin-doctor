@@ -18,6 +18,13 @@
 	"type": "module",
 	"sideEffects": false,
 	"types": "./dist/index.d.mts",
+	"imports": {
+		"#*": [
+			"./*",
+			"./*.ts",
+			"./*.tsx"
+		]
+	},
 	"exports": {
 		".": "./dist/index.mjs",
 		"./package.json": "./package.json"
@@ -27,28 +34,38 @@
 	},
 	"scripts": {
 		"build": "vp pack",
+		"build:storybook": "storybook build",
 		"check": "vp check",
 		"clean": "rm -rf dist",
 		"dev": "vp pack --watch",
 		"fix": "vp check --fix",
 		"release": "bumpp",
+		"dev:storybook": "storybook dev -p 6006",
 		"test": "vp test"
 	},
 	"devDependencies": {
 		"@arethetypeswrong/core": "catalog:",
+		"@chromatic-com/storybook": "^5.2.1",
+		"@storybook/addon-docs": "catalog:",
+		"@storybook/addon-mcp": "^0.6.0",
+		"@storybook/addon-vitest": "^10.4.6",
+		"@storybook/react-vite": "^10.4.6",
 		"@types/node": "catalog:",
 		"@types/react": "catalog:",
 		"@types/react-dom": "catalog:",
 		"@typescript/native-preview": "catalog:",
 		"@vitest/browser-playwright": "catalog:",
+		"@vitest/coverage-v8": "^4.1.9",
 		"bumpp": "catalog:",
 		"oxlint-plugin-react-doctor": "catalog:",
 		"playwright": "catalog:",
 		"publint": "catalog:",
 		"react": "catalog:",
 		"react-dom": "catalog:",
+		"storybook": "^10.4.6",
 		"typescript": "catalog:",
 		"vite-plus": "catalog:",
+		"vitest": "^4.1.9",
 		"vitest-browser-react": "catalog:"
 	},
 	"peerDependencies": {

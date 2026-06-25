@@ -1,7 +1,6 @@
-node_modules
-dist
-*.log
 .DS_Store
-!.vscode/
-!.vscode/settings.json
-!.vscode/extensions.json
+*.log
+*storybook.log
+dist
+node_modules
+storybook-static
