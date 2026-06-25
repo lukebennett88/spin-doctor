@@ -1,0 +1,49 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  id-token: write
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v6
+
+      - name: Set node
+        uses: actions/setup-node@v6
+        with:
+          node-version: lts/*
+          cache: pnpm
+          registry-url: 'https://registry.npmjs.org'
+
+      - name: Generate changelog
+        run: npx changelogithub
+        continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Build
+        run: pnpm build
+
+      # Auth is handled by npm trusted publishing (OIDC) via the `id-token: write`
+      # permission above — no NPM_TOKEN secret required. Provenance attestations
+      # are generated automatically. `--no-git-checks` is needed because the tag
+      # checkout leaves a detached HEAD, which pnpm's publish guard rejects.
+      - name: Publish to npm
+        run: pnpm publish --no-git-checks
+        env:
+          NPM_CONFIG_PROVENANCE: 'true'
