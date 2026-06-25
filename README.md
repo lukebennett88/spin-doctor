@@ -7,13 +7,13 @@ A React hook that controls the timing of a loading spinner.
 ## Installation
 
 ```bash
-npm install @luke-bennett/spin-doctor
+npm install spin-doctor
 ```
 
 ## Usage
 
 ```tsx
-import { useSpinDoctor } from '@luke-bennett/spin-doctor';
+import { useSpinDoctor } from 'spin-doctor';
 
 function Page() {
 	const showSpinner = useSpinDoctor(isFetching, { delay: 300, minDuration: 200 });
@@ -63,3 +63,7 @@ One-time setup:
    - Environment: _(leave blank)_
 
 After that, every version bump merged to `main` publishes from CI with no token to rotate or leak.
+
+## Acknowledgements
+
+Inspired by [spin-delay](https://github.com/smeijer/spin-delay) by Stephan Meijer.
