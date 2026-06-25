@@ -55,17 +55,6 @@ jobs:
           cache: pnpm
           registry-url: 'https://registry.npmjs.org'
 
-      - name: Tag the release
-        run: |
-          git tag "v$VERSION"
-          git push origin "v$VERSION"
-
-      - name: Generate changelog
-        run: npx changelogithub
-        continue-on-error: true
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
       - name: Install
         run: pnpm install --frozen-lockfile
 
@@ -80,3 +69,17 @@ jobs:
         run: pnpm publish --no-git-checks
         env:
           NPM_CONFIG_PROVENANCE: 'true'
+
+      # Tag only after a successful publish, so a failed publish stays
+      # retriable (the check job keys off this tag). GitHub's generated notes
+      # list the merged PRs since the last release, so no conventional-commit
+      # history is required — this works with scoped commits and squash merges.
+      - name: Tag the release
+        run: |
+          git tag "v$VERSION"
+          git push origin "v$VERSION"
+
+      - name: Create GitHub release
+        run: gh release create "v$VERSION" --title "v$VERSION" --generate-notes --verify-tag
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
