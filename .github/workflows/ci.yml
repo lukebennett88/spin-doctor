@@ -51,6 +51,17 @@ jobs:
       - name: Install
         run: pnpm install --frozen-lockfile
 
+      # Cache the downloaded browser so the install step is a no-op on hits.
+      # Keyed on the lockfile, so it rebuilds when the Playwright version changes.
+      - name: Cache Playwright browsers
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cache/ms-playwright
+            ~/Library/Caches/ms-playwright
+            ~/AppData/Local/ms-playwright
+          key: ${{ runner.os }}-playwright-${{ hashFiles('pnpm-lock.yaml') }}
+
       - name: Install Playwright browsers
         run: pnpm exec playwright install --with-deps chromium
 
