@@ -31,7 +31,7 @@
 		"clean": "rm -rf dist",
 		"dev": "vp pack --watch",
 		"fix": "vp check --fix",
-		"release": "bumpp",
+		"release": "bumpp --no-tag --no-push",
 		"test": "vp test"
 	},
 	"devDependencies": {

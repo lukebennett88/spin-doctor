@@ -2,16 +2,44 @@ name: Release
 
 on:
   push:
-    tags:
-      - 'v*'
+    branches:
+      - main
 
 permissions:
   id-token: write
   contents: write
 
 jobs:
-  release:
+  # Publish only when main's package.json version hasn't been released yet,
+  # so ordinary merges (docs, refactors) don't trigger a publish — only the
+  # commit that bumps the version does.
+  check:
     runs-on: ubuntu-latest
+    outputs:
+      should-release: ${{ steps.check.outputs.should-release }}
+      version: ${{ steps.check.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Check whether the current version is unreleased
+        id: check
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if git ls-remote --exit-code --tags origin "refs/tags/v$version" >/dev/null 2>&1; then
+            echo "should-release=false" >> "$GITHUB_OUTPUT"
+            echo "v$version is already tagged — nothing to release."
+          else
+            echo "should-release=true" >> "$GITHUB_OUTPUT"
+            echo "v$version is new — releasing."
+          fi
+
+  release:
+    needs: check
+    if: needs.check.outputs.should-release == 'true'
+    runs-on: ubuntu-latest
+    env:
+      VERSION: ${{ needs.check.outputs.version }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -27,6 +55,11 @@ jobs:
           cache: pnpm
           registry-url: 'https://registry.npmjs.org'
 
+      - name: Tag the release
+        run: |
+          git tag "v$VERSION"
+          git push origin "v$VERSION"
+
       - name: Generate changelog
         run: npx changelogithub
         continue-on-error: true
@@ -41,7 +74,7 @@ jobs:
 
       # Auth is handled by npm trusted publishing (OIDC) via the `id-token: write`
       # permission above — no NPM_TOKEN secret required. Provenance attestations
-      # are generated automatically. `--no-git-checks` is needed because the tag
+      # are generated automatically. `--no-git-checks` is needed because the
       # checkout leaves a detached HEAD, which pnpm's publish guard rejects.
       - name: Publish to npm
         run: pnpm publish --no-git-checks

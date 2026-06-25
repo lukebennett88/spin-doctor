@@ -43,8 +43,11 @@ Returns: `boolean`
 
 ## Release
 
-1. Run `pnpm release`. This bumps the version, commits, tags, and pushes.
-2. The tag push (`v*`) triggers the [release workflow](.github/workflows/release.yml), which publishes to npm and creates a GitHub release with auto-generated changelog.
+Releases are cut by merging a version bump into `main`:
+
+1. On a branch, run `pnpm release`. `bumpp` bumps the version in `package.json` and commits it (it does not tag or push).
+2. Open a PR and merge it into `main`.
+3. On every push to `main`, the [release workflow](.github/workflows/release.yml) checks whether the current version has been released. If it hasn't, it tags `v<version>`, publishes to npm, and creates a GitHub release with an auto-generated changelog. Merges that don't change the version (docs, refactors) are skipped.
 
 ### Setup
 
@@ -59,4 +62,4 @@ One-time setup:
    - Workflow filename: `release.yml`
    - Environment: _(leave blank)_
 
-After that, every tagged release publishes from CI with no token to rotate or leak.
+After that, every version bump merged to `main` publishes from CI with no token to rotate or leak.
