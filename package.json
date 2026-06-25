@@ -1,6 +1,6 @@
 {
 	"name": "@luke-bennett/spin-doctor",
-	"version": "0.0.0",
+	"version": "0.0.1",
 	"description": "React hook that delays showing a loading spinner and keeps it visible for a minimum time, so fast loads don't flash and brief loads don't flicker.",
 	"homepage": "https://github.com/lukebennett88/spin-doctor#readme",
 	"bugs": {
