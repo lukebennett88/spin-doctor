@@ -41,7 +41,8 @@
 		"fix": "vp check --fix",
 		"release": "bumpp",
 		"dev:storybook": "storybook dev -p 6006",
-		"test": "vp test"
+		"test": "vp test",
+		"test:ui": "vp test --watch --ui"
 	},
 	"devDependencies": {
 		"@arethetypeswrong/core": "catalog:",
@@ -56,6 +57,7 @@
 		"@typescript/native-preview": "catalog:",
 		"@vitest/browser-playwright": "catalog:",
 		"@vitest/coverage-v8": "^4.1.9",
+		"@vitest/ui": "catalog:",
 		"bumpp": "catalog:",
 		"oxlint-plugin-react-doctor": "catalog:",
 		"playwright": "catalog:",
