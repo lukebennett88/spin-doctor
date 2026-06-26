@@ -4,6 +4,7 @@
 		"declaration": true,
 		"esModuleInterop": true,
 		"isolatedModules": true,
+		"jsx": "react-jsx",
 		"lib": ["es2023", "dom", "dom.iterable"],
 		"module": "nodenext",
 		"moduleDetection": "force",

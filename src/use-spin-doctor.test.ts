@@ -5,9 +5,19 @@ import { renderHook } from 'vitest-browser-react';
 import { useSpinDoctor } from './use-spin-doctor.ts';
 
 async function advanceTimersByTime(ms: number) {
-	await act(async () => {
-		await vi.advanceTimersByTimeAsync(ms);
-	});
+	// `vitest-browser-react` enables `IS_REACT_ACT_ENVIRONMENT` only while its own `act`
+	// runs and resets it to `false` afterwards. React's raw `act` (used here to flush fake
+	// timers) doesn't manage that flag, so without setting it React logs "the current testing
+	// environment is not configured to support act(...)" on every call.
+	const previous = globalThis.IS_REACT_ACT_ENVIRONMENT;
+	globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+	try {
+		await act(async () => {
+			await vi.advanceTimersByTimeAsync(ms);
+		});
+	} finally {
+		globalThis.IS_REACT_ACT_ENVIRONMENT = previous;
+	}
 }
 
 afterEach(() => {
