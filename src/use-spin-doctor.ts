@@ -29,29 +29,6 @@ export const defaultSpinDoctorOptions = {
 	showDuringHydration: true,
 } as const satisfies Required<SpinDoctorOptions>;
 
-const subscribe = () => () => {};
-const getClientSnapshot = () => false;
-const getServerSnapshot = () => true;
-
-function useIsHydrating() {
-	return useSyncExternalStore(subscribe, getClientSnapshot, getServerSnapshot);
-}
-
-function getTime() {
-	return typeof performance === 'undefined' ? Date.now() : performance.now();
-}
-
-function normalizeMs(value: number) {
-	return Number.isFinite(value) ? Math.max(0, value) : 0;
-}
-
-function clearTimer(timer: { current: ReturnType<typeof setTimeout> | undefined }) {
-	if (timer.current === undefined) return;
-
-	clearTimeout(timer.current);
-	timer.current = undefined;
-}
-
 /**
  * Controls the timing of a loading spinner.
  *
@@ -128,4 +105,27 @@ export function useSpinDoctor(isLoading: boolean, options?: SpinDoctorOptions): 
 	}, [isLoading, isVisible, minDurationMs]);
 
 	return isVisible;
+}
+
+const subscribe = () => () => {};
+const getClientSnapshot = () => false;
+const getServerSnapshot = () => true;
+
+function useIsHydrating() {
+	return useSyncExternalStore(subscribe, getClientSnapshot, getServerSnapshot);
+}
+
+function getTime() {
+	return typeof performance === 'undefined' ? Date.now() : performance.now();
+}
+
+function normalizeMs(value: number) {
+	return Number.isFinite(value) ? Math.max(0, value) : 0;
+}
+
+function clearTimer(timer: { current: ReturnType<typeof setTimeout> | undefined }) {
+	if (timer.current === undefined) return;
+
+	clearTimeout(timer.current);
+	timer.current = undefined;
 }
