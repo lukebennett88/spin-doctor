@@ -9,7 +9,7 @@ import { useSpinDoctor } from './use-spin-doctor.ts';
 type Page = 'Dashboard' | 'Home';
 
 interface DemoProps extends SpinDoctorOptions {
-	/** How long the simulated page navigation takes, in milliseconds. */
+	/** Milliseconds that the simulated page change takes. */
 	latency: number;
 }
 
@@ -18,12 +18,12 @@ function Navigation({ latency, ...options }: DemoProps) {
 	const [isNavigating, setIsNavigating] = useState(false);
 	const showBar = useSpinDoctor(isNavigating, options);
 
-	const next: Page = ({ Dashboard: 'Home', Home: 'Dashboard' } as const)[page];
+	const nextPage: Page = page === 'Home' ? 'Dashboard' : 'Home';
 
 	function navigate() {
 		setIsNavigating(true);
 		setTimeout(() => {
-			setPage(next);
+			setPage(nextPage);
 			setIsNavigating(false);
 		}, latency);
 	}
@@ -41,7 +41,7 @@ function Navigation({ latency, ...options }: DemoProps) {
 					onClick={navigate}
 					type="button"
 				>
-					Go to {next}
+					Go to {nextPage}
 				</button>
 			</div>
 			<h2>{page}</h2>
@@ -55,16 +55,14 @@ const meta = preview.meta({
 	parameters: {
 		docs: {
 			description: {
-				component: [
-					'A tiny app with a single, global loading bar.',
-					'Navigation waits for the next page’s data, and `useSpinDoctor` gates the bar so quick navigations finish before it ever shows',
-				].join('\n'),
+				component:
+					'An app with one loading bar for every page change. `useSpinDoctor` controls when the bar is visible. The bar never appears if the page loads before `delay` ends.',
 			},
 		},
 	},
 });
 
-/** A slow navigation outlasts `delay`, so the global bar appears until the next page is ready, then disappears. */
+/** The page takes longer than `delay` to load, so the bar appears and stays until the page is ready. */
 export const SlowNavigationShowsBar = meta.story({
 	play: async ({ canvas, userEvent }) => {
 		await userEvent.click(canvas.getByRole('button', { name: /go to dashboard/i }));
@@ -74,10 +72,7 @@ export const SlowNavigationShowsBar = meta.story({
 	},
 });
 
-/**
- * A fast navigation finishes before `delay`, so the bar never shows — the page swaps instantly with no flash of loading
- * UI.
- */
+/** The page loads before `delay` ends, so the bar never appears. */
 export const FastNavigationStaysInstant = meta.story({
 	args: { latency: 150 },
 	play: async ({ canvas, userEvent }) => {

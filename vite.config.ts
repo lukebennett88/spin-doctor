@@ -80,6 +80,8 @@ export default defineConfig({
 		projects: [
 			{
 				extends: true,
+				// Vite would otherwise find these partway through a run and load a second copy of React.
+				optimizeDeps: { include: ['react-dom/client', 'react-dom/server'] },
 				test: {
 					browser: {
 						enabled: true,
@@ -87,7 +89,7 @@ export default defineConfig({
 						instances: [{ browser: 'chromium' }],
 						provider: playwright(),
 					},
-					include: ['src/**/*.test.ts'],
+					include: ['src/**/*.test.{ts,tsx}'],
 				},
 			},
 			{
