@@ -2,7 +2,7 @@
 
 `spin-doctor` is a React hook that controls when a loading spinner is visible.
 
-The hook waits for a delay before it shows the spinner. If loading ends during the delay, the spinner never appears. After the spinner appears, the hook keeps it visible for a minimum time. Without that minimum, a load that ends just after the delay makes the spinner flash.
+It waits for a delay before showing the spinner, so a load that ends during the delay never shows one. Once the spinner appears, it stays visible for a minimum time. Without that minimum, a load that ends just after the delay would make the spinner flash.
 
 ## Install
 
@@ -14,7 +14,7 @@ npm install spin-doctor
 
 ## Show a spinner
 
-Pass your loading state to `useSpinDoctor`, and render the spinner when the hook returns `true`:
+Pass your loading state to `useSpinDoctor` and render the spinner when it returns `true`:
 
 ```tsx
 import { useSpinDoctor } from 'spin-doctor';
@@ -27,11 +27,11 @@ function SaveStatus({ isSaving }: { isSaving: boolean }) {
 
 Call the hook in a component that stays mounted for the whole load. If the component remounts while `isLoading` is `true`, `delay` starts again.
 
-To check whether the work is done, read your own loading state. The hook can return `true` for up to `minDuration` after loading ends.
+The hook can return `true` for up to `minDuration` after loading ends, so use your own loading state to check whether the work is done.
 
 ## `useSpinDoctor(isLoading, options?)`
 
-The hook returns `true` while the spinner should be visible, and `false` otherwise.
+Returns `true` while the spinner should be visible.
 
 | Parameter | Type | Default | Description |
 | --- | --- | --- | --- |
@@ -46,12 +46,7 @@ The package also exports the `defaultSpinDoctorOptions` object and the `SpinDoct
 
 ### Server rendering
 
-When `isLoading` is `true` on the server, `showDuringHydration` controls the first render:
-
-| `showDuringHydration` | Server-rendered HTML | Timing                             |
-| --------------------- | -------------------- | ---------------------------------- |
-| `true`                | Includes the spinner | `minDuration` starts at hydration. |
-| `false`               | Has no spinner       | `delay` starts at hydration.       |
+If `isLoading` is `true` when the component renders on the server, the HTML includes the spinner and `minDuration` starts at hydration. To leave the spinner out of the HTML, set `showDuringHydration` to `false`. `delay` then starts at hydration.
 
 A component that first renders in the browser ignores this option and waits for `delay`.
 
