@@ -1,69 +1,64 @@
 # spin-doctor
 
-A React hook that controls the timing of a loading spinner.
+`spin-doctor` is a React hook that controls when a loading spinner is visible.
 
-`useSpinDoctor` takes an `isLoading` boolean and returns whether the spinner should be visible. It waits a configurable delay before showing the spinner, so loads that finish quickly never show one, and keeps the spinner visible for a minimum duration once shown, so brief loads don't flicker.
+The hook waits for a delay before it shows the spinner. If loading ends during the delay, the spinner never appears. After the spinner appears, the hook keeps it visible for a minimum time. Without that minimum, a load that ends just after the delay makes the spinner flash.
 
-## Installation
+## Install
+
+`spin-doctor` needs React 19.
 
 ```bash
 npm install spin-doctor
 ```
 
-## Usage
+## Show a spinner
+
+Pass your loading state to `useSpinDoctor`, and render the spinner when the hook returns `true`:
 
 ```tsx
 import { useSpinDoctor } from 'spin-doctor';
 
-function Page() {
-	const showSpinner = useSpinDoctor(isFetching, { delay: 300, minDuration: 200 });
+function SaveStatus({ isSaving }: { isSaving: boolean }) {
+	const showSpinner = useSpinDoctor(isSaving, { delay: 300, minDuration: 500 });
 	return showSpinner ? <Spinner /> : null;
 }
 ```
 
-## API
+Call the hook in a component that stays mounted for the whole load. If the component remounts while `isLoading` is `true`, `delay` starts again.
 
-### `useSpinDoctor(isLoading, options?)`
+To check whether the work is done, read your own loading state. The hook can return `true` for up to `minDuration` after loading ends.
 
-| Param                         | Type      | Default | Description                                               |
-| ----------------------------- | --------- | ------- | --------------------------------------------------------- |
-| `isLoading`                   | `boolean` | —       | Whether the async operation is in flight                  |
-| `options.delay`               | `number`  | `500`   | Milliseconds to wait before showing the spinner           |
-| `options.minDuration`         | `number`  | `200`   | Minimum milliseconds the spinner stays visible once shown |
-| `options.showDuringHydration` | `boolean` | `true`  | Show spinner immediately during SSR/hydration             |
+## `useSpinDoctor(isLoading, options?)`
 
-Returns: `boolean`
+The hook returns `true` while the spinner should be visible, and `false` otherwise.
 
-## Development
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `isLoading` | `boolean` | Required | Whether the work is in progress. |
+| `options.delay` | `number` | `500` | Milliseconds to wait before the spinner appears. |
+| `options.minDuration` | `number` | `200` | Minimum milliseconds that the spinner stays visible, counted from when it appears. |
+| `options.showDuringHydration` | `boolean` | `true` | Whether server-rendered HTML includes the spinner when `isLoading` is already `true`. |
 
-- Install dependencies: `vp install`
-- Run checks: `vp check`
-- Run tests: `vp test`
-- Build: `vp pack`
+If loading ends during `delay`, the next load waits for the full `delay`. If loading starts again while the spinner is visible, the spinner stays visible.
 
-## Release
+The package also exports the `defaultSpinDoctorOptions` object and the `SpinDoctorOptions` type.
 
-Releases are cut by merging a version bump into `main`:
+### Server rendering
 
-1. On a branch, run `pnpm release`. `bumpp` bumps the version in `package.json` and commits it (it does not tag or push).
-2. Open a PR and merge it into `main`.
-3. On every push to `main`, the [release workflow](.github/workflows/release.yml) checks whether the current version has been released. If it hasn't, it publishes to npm, tags `v<version>`, and creates a GitHub release whose notes are auto-generated from the merged PRs. Merges that don't change the version (docs, refactors) are skipped.
+When `isLoading` is `true` on the server, `showDuringHydration` controls the first render:
 
-### Setup
+| `showDuringHydration` | Server-rendered HTML | Timing                             |
+| --------------------- | -------------------- | ---------------------------------- |
+| `true`                | Includes the spinner | `minDuration` starts at hydration. |
+| `false`               | Has no spinner       | `delay` starts at hydration.       |
 
-Publishing uses [npm trusted publishing](https://docs.npmjs.com/trusted-publishers/) (OIDC), so there is **no long-lived `NPM_TOKEN` secret**. Each release authenticates with a short-lived, per-run credential, and npm generates [provenance attestations](https://docs.npmjs.com/generating-provenance-statements/) automatically. `GITHUB_TOKEN` is provided by GitHub Actions; no secrets need configuring.
+A component that first renders in the browser ignores this option and waits for `delay`.
 
-One-time setup:
+## Contribute
 
-1. **Bootstrap the first publish locally.** Trusted publishing can't be configured until the package exists on npm, so publish once from your machine: `npm login`, then `pnpm publish`.
-2. **Configure the trusted publisher** at `npmjs.com` → the package → **Settings → Trusted Publisher → GitHub Actions**. The fields are case-sensitive and must match exactly:
-   - Organization or user: `lukebennett88`
-   - Repository: `spin-doctor`
-   - Workflow filename: `release.yml`
-   - Environment: _(leave blank)_
-
-After that, every version bump merged to `main` publishes from CI with no token to rotate or leak.
+To run the tests or release a new version, see [the contributing guide](CONTRIBUTING.md).
 
 ## Acknowledgements
 
-Inspired by [spin-delay](https://github.com/smeijer/spin-delay) by Stephan Meijer.
+[spin-delay](https://github.com/smeijer/spin-delay) by Stephan Meijer inspired this hook.
