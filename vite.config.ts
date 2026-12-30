@@ -80,8 +80,6 @@ export default defineConfig({
 		projects: [
 			{
 				extends: true,
-				// Vite would otherwise find these partway through a run and load a second copy of React.
-				optimizeDeps: { include: ['react-dom/client', 'react-dom/server'] },
 				test: {
 					browser: {
 						enabled: true,

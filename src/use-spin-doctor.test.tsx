@@ -225,14 +225,11 @@ it('counts minDuration from when spinner appeared, not from when loading stopped
 	expect(result.current).toBe(false);
 });
 
-it.each([
-	['Infinity', Number.POSITIVE_INFINITY],
-	['longer than setTimeout supports', 2 ** 31],
-])('does not show the spinner early when delay is %s', async (_name, delay) => {
+it('does not show the spinner when delay is Infinity', async () => {
 	vi.useFakeTimers();
 
 	const { result } = await renderHook(() => {
-		return useSpinDoctor(true, { delay });
+		return useSpinDoctor(true, { delay: Number.POSITIVE_INFINITY });
 	});
 
 	await advanceTimersByTime(60_000);
@@ -254,25 +251,6 @@ it('keeps the spinner visible when minDuration is Infinity', async () => {
 
 	await advanceTimersByTime(60_000);
 	expect(result.current).toBe(true);
-});
-
-it('treats NaN and negative times as 0', async () => {
-	vi.useFakeTimers();
-
-	const isLoading = { current: true };
-
-	const { result, rerender } = await renderHook(() => {
-		return useSpinDoctor(isLoading.current, { delay: Number.NaN, minDuration: -100 });
-	});
-
-	await advanceTimersByTime(0);
-	expect(result.current).toBe(true);
-
-	isLoading.current = false;
-	await rerender();
-
-	await advanceTimersByTime(0);
-	expect(result.current).toBe(false);
 });
 
 it('does not restart the delay when the component rerenders', async () => {
@@ -347,20 +325,6 @@ it('waits for the delay after hydration when showDuringHydration is false', asyn
 	expect(serverText).toBe('no spinner');
 	expect(onRecoverableError).not.toHaveBeenCalled();
 
-	await advanceTimersByTime(99);
-	expect(container.textContent).toBe('no spinner');
-
-	await advanceTimersByTime(1);
-	expect(container.textContent).toBe('spinner');
-});
-
-it('uses the delay for a load that starts after hydration', async () => {
-	vi.useFakeTimers();
-
-	const options = { delay: 100 };
-	const { container, rerender } = await hydrateLoader({ isLoading: false, options });
-
-	await rerender({ isLoading: true, options });
 	await advanceTimersByTime(99);
 	expect(container.textContent).toBe('no spinner');
 

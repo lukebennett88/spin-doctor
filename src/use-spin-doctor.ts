@@ -42,8 +42,7 @@ export const defaultSpinDoctorOptions = {
  * 	return showSpinner ? <Spinner /> : null;
  *
  * @param isLoading - Whether the work is in progress.
- * @param options - The timing and server rendering options.
- * @returns Whether to show the spinner. The value can stay `true` for up to `minDuration` after loading ends.
+ * @returns Whether to show the spinner.
  */
 export function useSpinDoctor(isLoading: boolean, options?: SpinDoctorOptions): boolean {
 	const {
@@ -59,7 +58,7 @@ export function useSpinDoctor(isLoading: boolean, options?: SpinDoctorOptions): 
 	useEffect(() => {
 		if (!isLoading || isVisible) return;
 
-		const timer = setTimeout(() => setIsVisible(true), toTimeout(delay));
+		const timer = setTimeout(() => setIsVisible(true), Math.min(delay, MAX_TIMEOUT));
 		return () => clearTimeout(timer);
 	}, [delay, isLoading, isVisible]);
 
@@ -74,7 +73,8 @@ export function useSpinDoctor(isLoading: boolean, options?: SpinDoctorOptions): 
 		if (isLoading) return;
 
 		const visibleFor = performance.now() - visibleSinceRef.current;
-		const timer = setTimeout(() => setIsVisible(false), toTimeout(minDuration - visibleFor));
+		const remaining = Math.max(minDuration - visibleFor, 0);
+		const timer = setTimeout(() => setIsVisible(false), Math.min(remaining, MAX_TIMEOUT));
 		return () => clearTimeout(timer);
 	}, [isLoading, isVisible, minDuration]);
 
@@ -92,7 +92,3 @@ function useIsHydrating() {
 
 /** The longest timeout that `setTimeout` supports, about 24.8 days. A longer timeout fires immediately. */
 const MAX_TIMEOUT = 2 ** 31 - 1;
-
-function toTimeout(ms: number) {
-	return Number.isNaN(ms) ? 0 : Math.min(Math.max(ms, 0), MAX_TIMEOUT);
-}

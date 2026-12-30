@@ -56,7 +56,7 @@ const meta = preview.meta({
 		docs: {
 			description: {
 				component:
-					'An app with one loading bar for every page change. `useSpinDoctor` controls when the bar is visible. The bar never appears if the page loads before `delay` ends.',
+					'An app with one loading bar for every page change. `useSpinDoctor` controls when the bar is visible.',
 			},
 		},
 	},
