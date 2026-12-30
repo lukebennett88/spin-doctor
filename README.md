@@ -2,9 +2,7 @@
 
 `spin-doctor` is a React hook that controls when a loading spinner is visible.
 
-It waits for a delay before showing the spinner, so a load that ends during the delay never shows one. Once the spinner appears, it stays visible for a minimum time. Without that minimum, a load that ends just after the delay would make the spinner flash.
-
-## Install
+## Quick start
 
 `spin-doctor` needs React 19.
 
@@ -12,43 +10,111 @@ It waits for a delay before showing the spinner, so a load that ends during the 
 npm install spin-doctor
 ```
 
-## Show a spinner
-
-Pass your loading state to `useSpinDoctor` and render the spinner when it returns `true`:
+Pass your loading state to [`useSpinDoctor`](#usespindoctor) and render the spinner when it returns `true`:
 
 ```tsx
 import { useSpinDoctor } from 'spin-doctor';
 
-function SaveStatus({ isSaving }: { isSaving: boolean }) {
-	const showSpinner = useSpinDoctor(isSaving, { delay: 300, minDuration: 500 });
-	return showSpinner ? <Spinner /> : null;
+export function SaveStatus({ isSaving }: { isSaving: boolean }) {
+	const showSpinner = useSpinDoctor(isSaving);
+	return showSpinner ? <progress aria-label="Saving" /> : null;
 }
 ```
 
-Call the hook in a component that stays mounted for the whole load. If the component remounts while `isLoading` is `true`, `delay` starts again.
+To change the timing, pass [options](#spindoctoroptions). To see what the timing does, read [how it works](#how-it-works).
 
-The hook can return `true` for up to `minDuration` after loading ends, so use your own loading state to check whether the work is done.
+## How it works
 
-## `useSpinDoctor(isLoading, options?)`
+### Spinner flicker
 
-Returns `true` while the spinner should be visible.
+The simplest loading state shows a spinner for as long as the work runs:
 
-| Parameter | Type | Default | Description |
-| --- | --- | --- | --- |
-| `isLoading` | `boolean` | Required | Whether the work is in progress. |
-| `options.delay` | `number` | `500` | Milliseconds to wait before the spinner appears. |
-| `options.minDuration` | `number` | `200` | Minimum milliseconds that the spinner stays visible, counted from when it appears. |
-| `options.showDuringHydration` | `boolean` | `true` | Whether server-rendered HTML includes the spinner when `isLoading` is already `true`. |
+```tsx
+export function SaveStatus({ isSaving }: { isSaving: boolean }) {
+	return isSaving ? <progress aria-label="Saving" /> : null;
+}
+```
 
-If loading ends during `delay`, the next load waits for the full `delay`. If loading starts again while the spinner is visible, the spinner stays visible.
+If a save takes 50 milliseconds, the spinner appears and disappears within 50 milliseconds, and the page flickers. [`useSpinDoctor`](#usespindoctor) prevents this with a delay and a minimum duration.
 
-The package also exports the `defaultSpinDoctorOptions` object and the `SpinDoctorOptions` type.
+### Delay
+
+A fast load doesn't need a spinner. The hook waits for the **delay** before it shows one, so a load that ends during the delay never shows a spinner. The next load waits for the full delay again.
+
+The delay also starts again if the component remounts. Call the hook in a component that stays mounted for the whole load.
+
+### Minimum duration
+
+The delay can't prevent every flicker. With a delay of 500 milliseconds, a load that takes 510 milliseconds would show the spinner for only 10. The **minimum duration** keeps the spinner visible for longer, counted from when it appears.
+
+This means that the spinner can outlast the load. Use your own loading state to check whether the work is done, as `disabled` does here:
+
+```tsx
+import { useSpinDoctor } from 'spin-doctor';
+
+export function SaveButton({ isSaving, onSave }: { isSaving: boolean; onSave: () => void }) {
+	const showSpinner = useSpinDoctor(isSaving);
+	return (
+		<button
+			disabled={isSaving}
+			onClick={onSave}
+			type="button"
+		>
+			{showSpinner ? <progress aria-label="Saving" /> : 'Save'}
+		</button>
+	);
+}
+```
+
+If loading starts again while the spinner is visible, the spinner stays visible.
 
 ### Server rendering
 
-If `isLoading` is `true` when the component renders on the server, the HTML includes the spinner and `minDuration` starts at hydration. To leave the spinner out of the HTML, set `showDuringHydration` to `false`. `delay` then starts at hydration.
+A server can send a page before its data has loaded. The [delay](#delay) can't run on the server, so waiting for it would leave the spinner out of the HTML. If the component is already loading when the server renders it, the hook skips the delay and includes the spinner. The [minimum duration](#minimum-duration) then starts at hydration.
 
-A component that first renders in the browser ignores this option and waits for `delay`.
+You can turn this off with [`showDuringHydration`](#spindoctoroptions). The HTML then has no spinner, and the delay starts at hydration.
+
+A component that first renders in the browser always waits for the delay.
+
+## Reference
+
+### `useSpinDoctor`
+
+```ts
+declare function useSpinDoctor(isLoading: boolean, options?: SpinDoctorOptions): boolean;
+```
+
+Returns whether to show the spinner. `isLoading` is whether the work is in progress, and `options` is a [`SpinDoctorOptions`](#spindoctoroptions) object. See [how it works](#how-it-works).
+
+### `SpinDoctorOptions`
+
+```ts
+interface SpinDoctorOptions {
+	delay?: number;
+	minDuration?: number;
+	showDuringHydration?: boolean;
+}
+```
+
+| Option | Default | Description |
+| --- | --- | --- |
+| `delay` | `500` | The [delay](#delay) before the spinner appears, in milliseconds. |
+| `minDuration` | `200` | The [minimum duration](#minimum-duration) that the spinner stays visible, in milliseconds. |
+| `showDuringHydration` | `true` | Whether [server-rendered HTML](#server-rendering) includes the spinner. |
+
+A negative time or `NaN` counts as `0`. A time above `2 ** 31 - 1` milliseconds, including `Infinity`, is capped at that value, which is about 24.8 days.
+
+### `defaultSpinDoctorOptions`
+
+```ts
+declare const defaultSpinDoctorOptions: {
+	readonly delay: 500;
+	readonly minDuration: 200;
+	readonly showDuringHydration: true;
+};
+```
+
+The value that [`useSpinDoctor`](#usespindoctor) uses for each option you omit. Use it to build on a default, such as doubling the [delay](#delay).
 
 ## Contribute
 

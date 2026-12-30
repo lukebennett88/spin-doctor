@@ -35,7 +35,8 @@
 	"scripts": {
 		"build": "vp pack",
 		"build:storybook": "storybook build",
-		"check": "vp check",
+		"check": "vp check && pnpm run check:readme",
+		"check:readme": "node scripts/check-readme.ts",
 		"clean": "rm -rf dist",
 		"dev": "vp pack --watch",
 		"fix": "vp check --fix",

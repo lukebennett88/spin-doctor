@@ -11,7 +11,7 @@ This project uses [Vite+](https://viteplus.dev/guide/), which provides the `vp` 
 
 Run these commands before you open a pull request:
 
-- `vp check` checks formatting, lint rules, and types.
+- `pnpm check` checks formatting, lint rules, and types. It also checks that the README's examples, reference entries, and links match the source.
 - `vp test` runs the tests.
 - `vp pack` builds the package.
 
