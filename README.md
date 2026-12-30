@@ -1,8 +1,8 @@
 # spin-doctor
 
-A React hook that controls the timing of a loading spinner.
+A React hook that stops loading spinners from flickering.
 
-`useSpinDoctor` takes an `isLoading` boolean and returns whether the spinner should be visible. It waits a configurable delay before showing the spinner, so loads that finish quickly never show one, and keeps the spinner visible for a minimum duration once shown, so brief loads don't flicker.
+It waits before showing the spinner, so fast loads never show one. Once the spinner appears, it stays visible for a minimum time, so it doesn't vanish straight away.
 
 ## Installation
 
@@ -10,59 +10,56 @@ A React hook that controls the timing of a loading spinner.
 npm install spin-doctor
 ```
 
+`spin-doctor` needs React 19.
+
 ## Usage
 
 ```tsx
+import type { ReactNode } from 'react';
 import { useSpinDoctor } from 'spin-doctor';
 
-function Page() {
-	const showSpinner = useSpinDoctor(isFetching, { delay: 300, minDuration: 200 });
-	return showSpinner ? <Spinner /> : null;
+import { Spinner } from './spinner';
+
+interface ButtonProps {
+	children: ReactNode;
+	isPending: boolean;
+	onClick: () => void;
+}
+
+export function Button({ children, isPending, onClick }: ButtonProps) {
+	const showSpinner = useSpinDoctor(isPending, { delay: 300, minDuration: 500 });
+
+	return (
+		<button
+			disabled={isPending}
+			onClick={onClick}
+		>
+			{showSpinner && <Spinner />}
+			{children}
+		</button>
+	);
 }
 ```
+
+The spinner can stay visible after the work is done, so the button is disabled by `isPending`, not `showSpinner`.
 
 ## API
 
 ### `useSpinDoctor(isLoading, options?)`
 
-| Param                         | Type      | Default | Description                                               |
-| ----------------------------- | --------- | ------- | --------------------------------------------------------- |
-| `isLoading`                   | `boolean` | —       | Whether the async operation is in flight                  |
-| `options.delay`               | `number`  | `500`   | Milliseconds to wait before showing the spinner           |
-| `options.minDuration`         | `number`  | `200`   | Minimum milliseconds the spinner stays visible once shown |
-| `options.showDuringHydration` | `boolean` | `true`  | Show spinner immediately during SSR/hydration             |
+Returns whether to show the spinner.
 
-Returns: `boolean`
+| Option | Default | Description |
+| --- | --- | --- |
+| `delay` | `500` | Milliseconds to wait before showing the spinner. |
+| `minDuration` | `200` | Minimum milliseconds to keep the spinner visible. |
+| `showDuringHydration` | `true` | Whether server-rendered HTML includes the spinner. If `false`, the delay starts at hydration. |
 
-## Development
+The package also exports `defaultSpinDoctorOptions` and the `SpinDoctorOptions` type.
 
-- Install dependencies: `vp install`
-- Run checks: `vp check`
-- Run tests: `vp test`
-- Build: `vp pack`
+## Contributing
 
-## Release
-
-Releases are cut by merging a version bump into `main`:
-
-1. On a branch, run `pnpm release`. `bumpp` bumps the version in `package.json` and commits it (it does not tag or push).
-2. Open a PR and merge it into `main`.
-3. On every push to `main`, the [release workflow](.github/workflows/release.yml) checks whether the current version has been released. If it hasn't, it publishes to npm, tags `v<version>`, and creates a GitHub release whose notes are auto-generated from the merged PRs. Merges that don't change the version (docs, refactors) are skipped.
-
-### Setup
-
-Publishing uses [npm trusted publishing](https://docs.npmjs.com/trusted-publishers/) (OIDC), so there is **no long-lived `NPM_TOKEN` secret**. Each release authenticates with a short-lived, per-run credential, and npm generates [provenance attestations](https://docs.npmjs.com/generating-provenance-statements/) automatically. `GITHUB_TOKEN` is provided by GitHub Actions; no secrets need configuring.
-
-One-time setup:
-
-1. **Bootstrap the first publish locally.** Trusted publishing can't be configured until the package exists on npm, so publish once from your machine: `npm login`, then `pnpm publish`.
-2. **Configure the trusted publisher** at `npmjs.com` → the package → **Settings → Trusted Publisher → GitHub Actions**. The fields are case-sensitive and must match exactly:
-   - Organization or user: `lukebennett88`
-   - Repository: `spin-doctor`
-   - Workflow filename: `release.yml`
-   - Environment: _(leave blank)_
-
-After that, every version bump merged to `main` publishes from CI with no token to rotate or leak.
+See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Acknowledgements
 

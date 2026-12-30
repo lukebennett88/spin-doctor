@@ -2,27 +2,29 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 
 export interface SpinDoctorOptions {
 	/**
-	 * The delay in milliseconds before the loading indicator is displayed.
+	 * Milliseconds to wait before the spinner appears. A load that ends sooner never shows the spinner.
 	 *
 	 * @default 500
 	 */
 	delay?: number;
 
 	/**
-	 * The minimum duration in milliseconds the loading indicator is displayed once visible.
+	 * Minimum milliseconds that the spinner stays visible, counted from when it appears.
 	 *
 	 * @default 200
 	 */
 	minDuration?: number;
 
 	/**
-	 * Whether to show the loading indicator immediately during SSR/hydration when `isLoading` is true.
+	 * Whether server-rendered HTML includes the spinner when `isLoading` is already `true`. If `false`, the HTML has no
+	 * spinner, and `delay` starts at hydration.
 	 *
 	 * @default true
 	 */
 	showDuringHydration?: boolean;
 }
 
+/** The value that `useSpinDoctor` uses for each option you omit. */
 export const defaultSpinDoctorOptions = {
 	delay: 500,
 	minDuration: 200,
@@ -30,20 +32,17 @@ export const defaultSpinDoctorOptions = {
 } as const satisfies Required<SpinDoctorOptions>;
 
 /**
- * Controls the timing of a loading spinner.
+ * Controls when a loading spinner is visible.
  *
- * Takes an `isLoading` boolean and returns whether the spinner should be visible. It waits a configurable delay before
- * showing the spinner, so loads that finish quickly never show one, and keeps the spinner visible for a minimum
- * duration once shown, so brief loads don't flicker.
+ * The spinner appears when loading has lasted for `delay`. It hides when loading has ended and the spinner has been
+ * visible for `minDuration`. If loading starts again while the spinner is visible, the spinner stays visible.
  *
  * @example
- * 	```tsx
- *  const showSpinner = useSpinDoctor(isFetching, { delay: 300, minDuration: 200 });
- *  return showSpinner ? <Spinner /> : null;
- *  ```;
+ * 	const showSpinner = useSpinDoctor(isLoading, { delay: 300 });
+ * 	return showSpinner ? <Spinner /> : null;
  *
- * @param isLoading - Whether the async operation is in flight.
- * @param options - Timing and hydration options.
+ * @param isLoading - Whether the work is in progress.
+ * @returns Whether to show the spinner.
  */
 export function useSpinDoctor(isLoading: boolean, options?: SpinDoctorOptions): boolean {
 	const {
@@ -52,57 +51,32 @@ export function useSpinDoctor(isLoading: boolean, options?: SpinDoctorOptions): 
 		showDuringHydration = defaultSpinDoctorOptions.showDuringHydration,
 	} = options ?? {};
 
-	const delayMs = normalizeMs(delay);
-	const minDurationMs = normalizeMs(minDuration);
 	const isHydrating = useIsHydrating();
-
-	const [isVisible, setIsVisible] = useState(() => showDuringHydration && isHydrating && isLoading);
-
-	const showTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-	const hideTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-	const visibleSince = useRef<number | undefined>(undefined);
+	const [isVisible, setIsVisible] = useState(isLoading && isHydrating && showDuringHydration);
+	const visibleSinceRef = useRef<number | undefined>(undefined);
 
 	useEffect(() => {
-		if (isVisible) {
-			visibleSince.current ??= getTime();
+		if (!isLoading || isVisible) return;
+
+		const timer = setTimeout(() => setIsVisible(true), Math.min(delay, MAX_TIMEOUT));
+		return () => clearTimeout(timer);
+	}, [delay, isLoading, isVisible]);
+
+	useEffect(() => {
+		if (!isVisible) {
+			visibleSinceRef.current = undefined;
 			return;
 		}
 
-		visibleSince.current = undefined;
-	}, [isVisible]);
+		// This effect runs again when `isLoading` changes. Keep the time from the first run.
+		visibleSinceRef.current ??= performance.now();
+		if (isLoading) return;
 
-	useEffect(() => {
-		clearTimer(showTimer);
-
-		if (!isLoading || isVisible) return;
-
-		showTimer.current = setTimeout(
-			() => {
-				setIsVisible(true);
-			},
-			showDuringHydration && isHydrating ? 0 : delayMs,
-		);
-
-		return () => clearTimer(showTimer);
-	}, [delayMs, isHydrating, isLoading, isVisible, showDuringHydration]);
-
-	useEffect(() => {
-		clearTimer(hideTimer);
-
-		if (isLoading || !isVisible) return;
-
-		const startedAt = visibleSince.current ?? getTime();
-		visibleSince.current = startedAt;
-
-		const elapsed = getTime() - startedAt;
-		const remaining = Math.max(0, minDurationMs - elapsed);
-
-		hideTimer.current = setTimeout(() => {
-			setIsVisible(false);
-		}, remaining);
-
-		return () => clearTimer(hideTimer);
-	}, [isLoading, isVisible, minDurationMs]);
+		const visibleFor = performance.now() - visibleSinceRef.current;
+		const remaining = Math.max(minDuration - visibleFor, 0);
+		const timer = setTimeout(() => setIsVisible(false), Math.min(remaining, MAX_TIMEOUT));
+		return () => clearTimeout(timer);
+	}, [isLoading, isVisible, minDuration]);
 
 	return isVisible;
 }
@@ -111,21 +85,10 @@ const subscribe = () => () => {};
 const getClientSnapshot = () => false;
 const getServerSnapshot = () => true;
 
+/** Returns `true` on the server and during hydration, the only times that React reads the server snapshot. */
 function useIsHydrating() {
 	return useSyncExternalStore(subscribe, getClientSnapshot, getServerSnapshot);
 }
 
-function getTime() {
-	return typeof performance === 'undefined' ? Date.now() : performance.now();
-}
-
-function normalizeMs(value: number) {
-	return Number.isFinite(value) ? Math.max(0, value) : 0;
-}
-
-function clearTimer(timer: { current: ReturnType<typeof setTimeout> | undefined }) {
-	if (timer.current === undefined) return;
-
-	clearTimeout(timer.current);
-	timer.current = undefined;
-}
+/** The longest timeout that `setTimeout` supports, about 24.8 days. A longer timeout fires immediately. */
+const MAX_TIMEOUT = 2 ** 31 - 1;

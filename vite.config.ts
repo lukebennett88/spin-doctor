@@ -87,7 +87,7 @@ export default defineConfig({
 						instances: [{ browser: 'chromium' }],
 						provider: playwright(),
 					},
-					include: ['src/**/*.test.ts'],
+					include: ['src/**/*.test.{ts,tsx}'],
 				},
 			},
 			{
