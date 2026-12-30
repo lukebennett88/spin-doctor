@@ -15,15 +15,33 @@ npm install spin-doctor
 ## Usage
 
 ```tsx
+import type { ReactNode } from 'react';
 import { useSpinDoctor } from 'spin-doctor';
 
-function SaveStatus({ isSaving }: { isSaving: boolean }) {
-	const showSpinner = useSpinDoctor(isSaving, { delay: 300, minDuration: 500 });
-	return showSpinner ? <progress aria-label="Saving" /> : null;
+import { Spinner } from './spinner';
+
+interface ButtonProps {
+	children: ReactNode;
+	isPending: boolean;
+	onClick: () => void;
+}
+
+export function Button({ children, isPending, onClick }: ButtonProps) {
+	const showSpinner = useSpinDoctor(isPending, { delay: 300, minDuration: 500 });
+
+	return (
+		<button
+			disabled={isPending}
+			onClick={onClick}
+		>
+			{showSpinner && <Spinner />}
+			{children}
+		</button>
+	);
 }
 ```
 
-The spinner can outlast the load, so use your own loading state to check whether the work is done.
+The spinner can stay visible after the work is done, so the button is disabled by `isPending`, not `showSpinner`.
 
 ## API
 
