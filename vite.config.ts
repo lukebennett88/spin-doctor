@@ -65,9 +65,7 @@ export default defineConfig({
 		attw: {
 			profile: 'esm-only',
 		},
-		dts: {
-			tsgo: true,
-		},
+		dts: true,
 		exports: true,
 		format: ['esm'],
 		publint: true,

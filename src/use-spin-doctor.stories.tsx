@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import type { CSSProperties } from 'react';
 import { expect, waitFor } from 'storybook/test';
 
 import preview from '#.storybook/preview';
@@ -13,27 +14,36 @@ interface DemoProps extends SpinDoctorOptions {
 	latency: number;
 }
 
+/** `destination` is the page that's loading, or `null` when no page change is in progress. */
+interface NavigationState {
+	page: Page;
+	destination: Page | null;
+}
+
+const containerStyle: CSSProperties = { position: 'relative', padding: 16 };
+const barStyle: CSSProperties = { position: 'absolute', insetBlockStart: 0, insetInlineStart: 0, width: '100%' };
+
 function Navigation({ latency, ...options }: DemoProps) {
-	const [page, setPage] = useState<Page>('Home');
-	const [isNavigating, setIsNavigating] = useState(false);
-	const showBar = useSpinDoctor(isNavigating, options);
+	const [{ page, destination }, setNavigation] = useState<NavigationState>({ page: 'Home', destination: null });
+	const showBar = useSpinDoctor(destination !== null, options);
 
 	const nextPage: Page = page === 'Home' ? 'Dashboard' : 'Home';
 
-	function navigate() {
-		setIsNavigating(true);
-		setTimeout(() => {
-			setPage(nextPage);
-			setIsNavigating(false);
-		}, latency);
-	}
+	useEffect(() => {
+		if (destination === null) return;
+
+		const timer = setTimeout(() => setNavigation({ page: destination, destination: null }), latency);
+		return () => clearTimeout(timer);
+	}, [destination, latency]);
+
+	const navigate = useCallback(() => setNavigation({ page, destination: nextPage }), [page, nextPage]);
 
 	return (
-		<div style={{ position: 'relative', padding: 16 }}>
+		<div style={containerStyle}>
 			{showBar ? (
 				<progress
 					aria-label="Loading page"
-					style={{ position: 'absolute', insetBlock: 0, insetInlineStart: 0, width: '100%' }}
+					style={barStyle}
 				/>
 			) : null}
 			<div>

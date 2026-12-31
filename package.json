@@ -46,17 +46,15 @@
 	},
 	"devDependencies": {
 		"@arethetypeswrong/core": "catalog:",
-		"@chromatic-com/storybook": "^5.2.1",
 		"@storybook/addon-docs": "catalog:",
-		"@storybook/addon-mcp": "^0.6.0",
-		"@storybook/addon-vitest": "^10.4.6",
-		"@storybook/react-vite": "^10.4.6",
+		"@storybook/addon-mcp": "^11.1.2",
+		"@storybook/addon-vitest": "^11.1.2",
+		"@storybook/react-vite": "^11.1.2",
 		"@types/node": "catalog:",
 		"@types/react": "catalog:",
 		"@types/react-dom": "catalog:",
-		"@typescript/native-preview": "catalog:",
 		"@vitest/browser-playwright": "catalog:",
-		"@vitest/coverage-v8": "^4.1.9",
+		"@vitest/coverage-v8": "catalog:",
 		"@vitest/ui": "catalog:",
 		"bumpp": "catalog:",
 		"oxlint-plugin-react-doctor": "catalog:",
@@ -64,10 +62,10 @@
 		"publint": "catalog:",
 		"react": "catalog:",
 		"react-dom": "catalog:",
-		"storybook": "^10.4.6",
+		"storybook": "^11.1.2",
 		"typescript": "catalog:",
 		"vite-plus": "catalog:",
-		"vitest": "^4.1.9",
+		"vitest": "catalog:",
 		"vitest-browser-react": "catalog:"
 	},
 	"peerDependencies": {
@@ -77,5 +75,5 @@
 	"engines": {
 		"node": ">=18"
 	},
-	"packageManager": "pnpm@11.9.0+sha512.bd682d5d03fe525ef7c9fd6780c6884d1e756ac4c9c9fe00c538782824310dcf90e3ddc4f53835f06dfaebd5085e41855e0bcbb3b60de2ac5bbab89e5036f03b"
+	"packageManager": "pnpm@12.31.0+sha512.90cdfee8c65ef9820815252693b0ca14d16bb15283fb5729d82b37dc33c46f69a0dc2539c0cca8a7f737a5a1e20a351d630611ce0809504f824daa7e36f4b9d0"
 }
